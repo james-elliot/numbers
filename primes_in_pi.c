@@ -74,8 +74,63 @@ void find_primes_starting_pi()
   free(s);
 }
 
+typedef struct _Params {
+  int64_t start;
+  int64_t step;
+} Params;
+
+#include <pthread.h>
+static void *do_search(void *arg)
+{
+  Params *pr=arg;
+  char *s=pi_gauss(MAX_DIGITS);
+  char *start=s+1;
+  mpz_t nb;
+
+  mpz_init(nb);
+  for (int i=pr->start;i<=MAX_DIGITS;i+=pr->step) {
+    if (((i-pr->start)/pr->step)%100==0) {
+      printf("%d ",i);
+      fflush(stdout);
+    }
+    char c = start[i];
+    start[i]=0;
+    mpz_set_str(nb,start,10);
+    int ret=mpz_probab_prime_p(nb,20);
+    if (ret>=1) {
+      printf("\n%s %d\n",start,i);
+      fflush(stdout);
+    }
+    start[i]=c;
+  }
+  mpz_clear(nb);
+  free(s);
+  return NULL;
+}
+
+#define NB_PROCESS 8
+void find_primes_starting_pi_par(unsigned long int start) {
+  Params pr[NB_PROCESS];
+  pthread_t pids[NB_PROCESS];
+  for (int num=0;num<NB_PROCESS;num++) {
+    pr[num].start =num+start ;
+    pr[num].step = NB_PROCESS;
+    int res = pthread_create(&pids[num], NULL, &do_search, &pr[num]);
+    if (res != 0) {
+      printf("Error in pthread_create\n");
+      exit(-1);
+    }
+  }
+  for (int num = 0; num < NB_PROCESS; num++) {
+    int res = pthread_join(pids[num], NULL);
+    if (res != 0) {
+      printf("Error in pthread_join\n");
+      exit(-1);
+    }
+  }
+}
 
 int main() {
-  //  find_primes_starting_pi();
-  find_primes_in_pi();
+  find_primes_starting_pi_par(60000);
+  //find_primes_in_pi();
 }
