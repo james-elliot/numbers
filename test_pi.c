@@ -4,7 +4,7 @@
 #include <time.h>
 
 int main() {
-  int nb =1000000;
+  int nb =100000;
   time_t start=clock();
   char *s1=pi_gauss(nb);
   printf("Gauss in %f seconds\n",((double)(clock()-start))/CLOCKS_PER_SEC);
