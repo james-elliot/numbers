@@ -80,6 +80,8 @@ typedef struct _Params {
 } Params;
 
 #include <pthread.h>
+#include <semaphore.h>
+sem_t sem_stdout;
 static void *do_search(void *arg)
 {
   Params *pr=arg;
@@ -90,16 +92,20 @@ static void *do_search(void *arg)
   mpz_init(nb);
   for (int i=pr->start;i<=MAX_DIGITS;i+=pr->step) {
     if (((i-pr->start)/pr->step)%100==0) {
+      sem_wait(&sem_stdout);
       printf("%d ",i);
       fflush(stdout);
+      sem_post(&sem_stdout);
     }
     char c = start[i];
     start[i]=0;
     mpz_set_str(nb,start,10);
     int ret=mpz_probab_prime_p(nb,20);
     if (ret>=1) {
+      sem_wait(&sem_stdout);
       printf("\n%s %d\n",start,i);
       fflush(stdout);
+      sem_post(&sem_stdout);
     }
     start[i]=c;
   }
@@ -112,6 +118,10 @@ static void *do_search(void *arg)
 void find_primes_starting_pi_par(unsigned long int start) {
   Params pr[NB_PROCESS];
   pthread_t pids[NB_PROCESS];
+  if (sem_init(&sem_stdout, 0, 1) != 0) {
+    perror("Erreur lors de l'initialisation du sémaphore");
+    exit(0);
+  }
   for (int num=0;num<NB_PROCESS;num++) {
     pr[num].start =num+start ;
     pr[num].step = NB_PROCESS;
@@ -128,6 +138,7 @@ void find_primes_starting_pi_par(unsigned long int start) {
       exit(-1);
     }
   }
+  sem_destroy(&sem_stdout);
 }
 
 int main() {
